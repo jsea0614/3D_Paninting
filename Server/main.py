@@ -16,6 +16,9 @@ API (규약)
     GET  /scans/{file}.glb|.png      스캔 GLB·썸네일
     GET  /scan                       iPad용 스캔 업로드 페이지
     GET  /api/health                 연결 확인
+    GET  /api/points/{id}            장식 포인트 {id, base, earned, total} (색칠 앱이 5초마다)
+    POST /api/points                 서버 PC만: 포인트 적립 JSON {"items": [{"id", "add" 1~500, "reason"}]}
+    POST /api/points/reset           서버 PC만: 모든 적립 포인트 지우기
     POST /api/logs                   기기 로그 수집 (JSON, 최대 256KB/200개)
     GET  /api/logs                   기기 로그 파일 목록
     POST /api/photos                 Quest 손 카메라 사진 (multipart: file JPEG 4MB 이하, device, characterId)
@@ -49,6 +52,7 @@ import contract
 from logs import DeviceLogs, MAX_BODY
 from paintapp_dist import PaintAppDist
 from photos import MAX_PHOTO, PhotoStore
+from points import PointsStore
 from scans import (MAX_LIBRARY, MAX_PHOTO_BYTES, SCAN_EXTENSIONS, Converter, LibraryFullError,
                    ScanJobs, WorkerClient, WorkerUnavailableError, blender_converter, find_blender)
 from storage import CharacterStore, ScanStore
@@ -61,6 +65,8 @@ DEFAULT_ITEM_IDS = Path(__file__).resolve().parents[1] / "Contract" / "item_ids.
 STATIC_DIR = Path(__file__).parent / "static"
 DEFAULT_PAINTAPP_DIR = Path(__file__).resolve().parents[1] / "Builds" / "PaintApp"
 MAX_PC_ID = 99
+MAX_POINTS_ADD = 500
+MAX_POINTS_ITEMS = 100
 HEADER_ISSUES = {contract.BAD_ID, contract.BAD_NAME, contract.BAD_TEXTURE}
 ID_PATTERN = r"^[A-Za-z0-9_-]{1,32}$"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -156,6 +162,10 @@ class PlayerStore:
             return player
 
 
+def _is_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def create_app(data_dir: Path, converter: Converter | None = None, item_ids_path: Path = DEFAULT_ITEM_IDS,
                paintapp_dir: Path = DEFAULT_PAINTAPP_DIR, *, worker=None, clock=time.monotonic) -> FastAPI:
     app = FastAPI(title="Paint Server")
@@ -169,6 +179,8 @@ def create_app(data_dir: Path, converter: Converter | None = None, item_ids_path
     item_ids = json.loads(item_ids_path.read_text(encoding="utf-8"))
     known_items = {i["itemId"] for i in item_ids["items"]}
     known_bones = set(item_ids["bones"])
+    price_of, base_points = contract.load_prices(item_ids)
+    points = PointsStore(data_dir)
     app.state.store = store
     app.state.characters = characters
     app.state.scans = scan_store
@@ -241,6 +253,7 @@ def create_app(data_dir: Path, converter: Converter | None = None, item_ids_path
         header = [i for i in result.issues if i.code in HEADER_ISSUES]
         if header:
             raise HTTPException(400, {"message": "캐릭터 정보가 규약에 맞지 않습니다.", "issues": [vars(i) for i in header]})
+        result.issues += contract.apply_budget(result.data, price_of, base_points + points.get(character_id))
 
         saved = await run_in_threadpool(characters.save, character_id, png, result.data)
         warnings = [vars(i) for i in result.issues]
@@ -357,6 +370,43 @@ def create_app(data_dir: Path, converter: Converter | None = None, item_ids_path
 
     def can_manage_scans(request: Request) -> bool:
         return request.client is not None and request.client.host in {"127.0.0.1", "::1"}
+
+    @app.get("/api/points/{character_id}")
+    def get_points(character_id: int):
+        if not 1 <= character_id <= MAX_PC_ID:
+            raise HTTPException(400, f"PC 번호는 1~{MAX_PC_ID}입니다.")
+        earned = points.get(character_id)
+        return {"id": character_id, "base": base_points, "earned": earned, "total": base_points + earned}
+
+    @app.post("/api/points")
+    async def add_points(request: Request):
+        if not can_manage_scans(request):
+            raise HTTPException(403, "포인트는 서버 PC에서만 적립합니다.")
+        try:
+            body = await request.json()
+        except json.JSONDecodeError as e:
+            raise HTTPException(400, f"JSON을 읽지 못했습니다: {e}") from e
+        items = body.get("items") if isinstance(body, dict) else None
+        if not isinstance(items, list) or not 1 <= len(items) <= MAX_POINTS_ITEMS:
+            raise HTTPException(400, f"items는 1~{MAX_POINTS_ITEMS}개 목록이어야 합니다.")
+        parsed = []
+        for entry in items:
+            cid = entry.get("id") if isinstance(entry, dict) else None
+            n = entry.get("add") if isinstance(entry, dict) else None
+            if not _is_int(cid) or not 1 <= cid <= MAX_PC_ID or not _is_int(n) or not 1 <= n <= MAX_POINTS_ADD:
+                raise HTTPException(400, f"id는 1~{MAX_PC_ID}, add는 1~{MAX_POINTS_ADD} 정수여야 합니다: {entry!r}")
+            parsed.append((cid, n))
+        totals = points.add_many(parsed)
+        log.info("포인트 적립: %s", ", ".join(f"{cid}번 +{n}" for cid, n in parsed))
+        return {"points": {str(cid): earned for cid, earned in totals.items()}}
+
+    @app.post("/api/points/reset")
+    def reset_points(request: Request):
+        if not can_manage_scans(request):
+            raise HTTPException(403, "포인트는 서버 PC에서만 지울 수 있습니다.")
+        cleared = points.reset()
+        log.warning("포인트 초기화: %d개 PC 번호", cleared)
+        return {"cleared": cleared}
 
     @app.delete("/api/scans/{item_id}", status_code=204)
     def delete_scan(item_id: str, request: Request):

@@ -294,6 +294,7 @@ namespace Wonju.CharacterShared.Editor
             foreach (var d in definitions)
                 d.icon = db.Find(d.itemId)?.icon;
             db.SetItems(definitions);
+            ApplyPrices(db);
             AssetDatabase.SaveAssets();
             // 새로 만든 메쉬를 참조하는 프리팹이 메모리에서 참조를 잃는 경우가 있어(file: 패키지) 디스크에서 다시 읽는다
             AssetDatabase.ImportAsset(Root, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ImportRecursive);
@@ -539,17 +540,41 @@ namespace Wonju.CharacterShared.Editor
         static void ExportMenu()
         {
             var db = AssetDatabase.LoadAssetAtPath<AccessoryDatabase>(DatabasePath);
+            ApplyPrices(db); // 메쉬를 다시 굽지 않고 가격만 반영할 때도 이 메뉴를 쓴다
+            AssetDatabase.SaveAssets();
             ExportItemIds(db);
             Debug.Log($"[AccessoryPlaceholderBuilder] {ItemIdsPath} 갱신");
         }
 
-        /// <summary>서버(Server/contract.py)가 같은 목록으로 검사하도록 itemId와 본 목록을 내보냅니다.</summary>
+        // 장식 포인트 가격 (멋질수록 비싸게, 지시서 026). 기본 포인트는 CharacterContract.BasePoints, 스캔은 AccessoryDatabase.ScanPrice.
+        static readonly Dictionary<string, int> Prices = new()
+        {
+            ["glasses_01"] = 10,
+            ["hat_01"] = 20, ["backpack_01"] = 20, ["bunny_ears_01"] = 20, ["bear_ears_01"] = 20, ["cat_ears_01"] = 20, ["cat_tail_01"] = 20,
+            ["halo_01"] = 30, ["devil_horns_01"] = 30, ["devil_tail_01"] = 30, ["wand_01"] = 30, ["water_gun_01"] = 30,
+            ["crown_01"] = 40, ["sword_01"] = 40, ["staff_01"] = 40,
+            ["wings_01"] = 50,
+        };
+
+        static void ApplyPrices(AccessoryDatabase db)
+        {
+            foreach (var d in db.Items)
+            {
+                if (!Prices.TryGetValue(d.itemId, out d.price))
+                    Debug.LogError($"[AccessoryPlaceholderBuilder] {d.itemId}: 가격 없음 → 0 (Prices에 추가하세요)");
+            }
+            EditorUtility.SetDirty(db);
+        }
+
+        /// <summary>서버(Server/contract.py)가 같은 목록으로 검사하도록 itemId·본 목록·가격을 내보냅니다.</summary>
         static void ExportItemIds(AccessoryDatabase db)
         {
             var export = new ItemIdExport
             {
                 bones = db.AttachableBones.ToArray(),
-                items = db.Items.Select(d => new ItemIdExport.Item { itemId = d.itemId, displayName = d.displayName, allowedBones = d.allowedBones }).ToArray(),
+                items = db.Items.Select(d => new ItemIdExport.Item { itemId = d.itemId, displayName = d.displayName, allowedBones = d.allowedBones, price = d.price }).ToArray(),
+                scanPrice = AccessoryDatabase.ScanPrice,
+                basePoints = CharacterContract.BasePoints,
             };
             File.WriteAllText(ItemIdsPath, JsonUtility.ToJson(export, true) + "\n", new System.Text.UTF8Encoding(false));
         }
@@ -563,10 +588,13 @@ namespace Wonju.CharacterShared.Editor
                 public string itemId;
                 public string displayName;
                 public string[] allowedBones;
+                public int price;
             }
 
             public string[] bones;
             public Item[] items;
+            public int scanPrice;
+            public int basePoints;
         }
 
         static Material MaterialFor(string name, Color color)

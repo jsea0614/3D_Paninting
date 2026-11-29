@@ -26,6 +26,7 @@ namespace Wonju.PaintApp
         AppConfig config;
         TextureUploader uploader;
         ServerStatus status;
+        PointsClient points;
         bool uploading;
 
         public AppConfig Config => config;
@@ -35,6 +36,7 @@ namespace Wonju.PaintApp
             config = AppConfig.Load();
             uploader = new TextureUploader(config);
             status = new ServerStatus(config);
+            points = new PointsClient(config);
 
             if (!Application.isEditor && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-windowed") < 0)
             {
@@ -67,6 +69,13 @@ namespace Wonju.PaintApp
             ui.SubmitRequested += Submit;
             status.Changed += connected => ui.SetConnection(connected);
             StartCoroutine(status.Poll());
+            // 장식 포인트 (지시서 026): VR에서 번 포인트가 오르면 알려 준다. 회차 초기화(Ctrl+Shift+R)는 포인트를 건드리지 않는다.
+            points.BudgetChanged += gained =>
+            {
+                if (_rig != null) _rig.Budget = points.Budget;
+                if (gained > 0) ui.ShowToast($"+{gained} 포인트!");
+            };
+            StartCoroutine(points.Poll());
         }
 
         void Update()

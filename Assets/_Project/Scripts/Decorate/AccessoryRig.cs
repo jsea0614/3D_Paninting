@@ -69,14 +69,34 @@ namespace Wonju.PaintApp
         /// <summary>장식이 달리거나, 빠지거나, 바뀌거나, 선택이 바뀌면 호출됩니다.</summary>
         public event Action Changed;
 
+        /// <summary>장식 포인트 예산 (서버 basePoints + 번 포인트). 바뀌면 Changed.</summary>
+        public int Budget
+        {
+            get => budget;
+            set
+            {
+                if (budget == value) return;
+                budget = value;
+                Changed?.Invoke();
+            }
+        }
+        int budget = CharacterContract.BasePoints;
+
+        /// <summary>붙인 장식 값의 합. 예산을 넘었으면(초기화 뒤 등) 새로 붙이기만 막고 떼기는 그대로 둡니다.</summary>
+        public int TotalPrice => database != null ? CharacterContract.TotalPrice(items.Select(p => p.Entry), database.PriceOf) : 0;
+
+        /// <summary>개수 상한만 봅니다 (안내 문구용).</summary>
         public bool CanAdd(bool scan) =>
             items.Count < CharacterContract.MaxAccessories && (!scan || ScanCount < CharacterContract.MaxScanAccessories);
+
+        /// <summary>개수 상한 + 장식 포인트 예산.</summary>
+        public bool CanAdd(bool scan, int price) => CanAdd(scan) && CharacterContract.FitsBudget(TotalPrice, price, Budget);
 
         // ───────────────────────── 달기·빼기 ─────────────────────────
 
         public Placed AddBuiltin(AccessoryDatabase.Definition definition)
         {
-            if (definition == null || !CanAdd(false)) return null;
+            if (definition == null || !CanAdd(false, definition.price)) return null;
             var entry = definition.CreateEntry();
             return Spawn(entry, entry.Clone(), definition.displayName, definition.allowedBones, definition.prefab);
         }
@@ -84,7 +104,7 @@ namespace Wonju.PaintApp
         /// <summary>스캔 장식을 빈 손에, 양손이 다 찼으면 가슴 앞에 답니다. 가장 긴 변이 scanDefaultLength가 되게 줄입니다.</summary>
         public Placed AddScan(string itemId, string file, string displayName, GameObject template)
         {
-            if (template == null || !CanAdd(true)) return null;
+            if (template == null || !CanAdd(true, AccessoryDatabase.ScanPrice)) return null;
             var bounds = template.GetComponent<MeshFilter>().sharedMesh.bounds;
             float longest = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
             float scale = longest > 0f ? Mathf.Clamp(scanDefaultLength / longest, 0.1f, 1f) : 1f;

@@ -28,6 +28,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.25, z: 0}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 20
   - itemId: glasses_01
     displayName: "\uC548\uACBD"
     prefab: {fileID: 5386717083753020486, guid: f3b14bd13571d9e4e8aec889335c7deb, type: 3}
@@ -37,6 +38,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.14, z: 0.16}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 10
   - itemId: backpack_01
     displayName: "\uAC00\uBC29"
     prefab: {fileID: 206526544545545775, guid: 72052801c9e126844958e1e5f78a478a, type: 3}
@@ -47,6 +49,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.07, z: -0.1}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 20
   - itemId: crown_01
     displayName: "\uC655\uAD00"
     prefab: {fileID: 3268249416588808231, guid: f4d73fc1de3ee674ba8e15691b803eac, type: 3}
@@ -56,6 +59,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.27, z: 0}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 40
   - itemId: wand_01
     displayName: "\uC694\uC220\uBD09"
     prefab: {fileID: 3848518121647251630, guid: e98597e15e43bad47b4344f9ee49aa2a, type: 3}
@@ -66,6 +70,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0, z: 0}
     defaultRotation: {x: 90, y: 0, z: 0}
     defaultScale: 1
+    price: 30
   - itemId: bunny_ears_01
     displayName: "\uD1A0\uB07C \uADC0"
     prefab: {fileID: 8462409150704164170, guid: 5b0ec80b78eb188498bea431d6eb4159, type: 3}
@@ -75,6 +80,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.24, z: -0.02}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 20
   - itemId: bear_ears_01
     displayName: "\uACF0 \uADC0"
     prefab: {fileID: 2058292708828764967, guid: fef139c3ac05b7c4783ed824a7df33cb, type: 3}
@@ -84,6 +90,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.22, z: -0.02}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 20
   - itemId: halo_01
     displayName: "\uCC9C\uC0AC \uB9C1"
     prefab: {fileID: 3713569061210126516, guid: 5190d3b1b9077464da1b8a3a79bd9edd, type: 3}
@@ -93,6 +100,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.33, z: 0}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 30
   - itemId: wings_01
     displayName: "\uB0A0\uAC1C"
     prefab: {fileID: 3380469528543028496, guid: e296b998fba12e94fbb98702d829fd87, type: 3}
@@ -102,6 +110,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.1, z: -0.12}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 50
   - itemId: water_gun_01
     displayName: "\uBB3C\uCD1D"
     prefab: {fileID: 6941006462067570555, guid: 4cdc0f032cd50404999dd75da85d0496, type: 3}
@@ -112,6 +121,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0, z: 0}
     defaultRotation: {x: 90, y: 0, z: 0}
     defaultScale: 1
+    price: 30
   - itemId: cat_ears_01
     displayName: "\uACE0\uC591\uC774 \uADC0"
     prefab: {fileID: 6501356667854392707, guid: 7f72a833dc13a5148942a1ddc9d995c3, type: 3}
@@ -121,6 +131,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.25, z: 0}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 20
   - itemId: devil_horns_01
     displayName: "\uC545\uB9C8 \uBFD4"
     prefab: {fileID: 6116247358365359202, guid: 82f7ab3aa33bc7146bdb6c9c0ec15769, type: 3}
@@ -130,6 +141,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0.22, z: 0.02}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 30
   - itemId: cat_tail_01
     displayName: "\uACE0\uC591\uC774 \uAF2C\uB9AC"
     prefab: {fileID: 289278292047401029, guid: 4a1ba43e868d65549bbb980c973af4a9, type: 3}
@@ -139,6 +151,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: -0.02, z: -0.12}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 20
   - itemId: devil_tail_01
     displayName: "\uC545\uB9C8 \uAF2C\uB9AC"
     prefab: {fileID: 551944847338601214, guid: da308c2f860adee42b905e6bc5e5dc56, type: 3}
@@ -148,6 +161,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: -0.02, z: -0.12}
     defaultRotation: {x: 0, y: 0, z: 0}
     defaultScale: 1
+    price: 30
   - itemId: sword_01
     displayName: "\uAC80"
     prefab: {fileID: 1816374501787189354, guid: d61bad0d424179946a805b11952faf35, type: 3}
@@ -158,6 +172,7 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0, z: 0}
     defaultRotation: {x: 90, y: 0, z: 0}
     defaultScale: 1
+    price: 40
   - itemId: staff_01
     displayName: "\uB9C8\uBC95 \uC9C0\uD321\uC774"
     prefab: {fileID: 1089264458380561925, guid: c3e3f66c0c08a254bba09226eb492a85, type: 3}
@@ -168,3 +183,4 @@ MonoBehaviour:
     defaultPosition: {x: 0, y: 0, z: 0}
     defaultRotation: {x: 90, y: 0, z: 0}
     defaultScale: 1
+    price: 40

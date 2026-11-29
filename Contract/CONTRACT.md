@@ -55,6 +55,16 @@
 
 사진 생성은 `POST /api/scans/photo`에 이름과 JPG/PNG 사진 1장(20MB 이하)을 보내 접수한다. 작업기가 시드 3개로 만든 결과를 각각 같은 변환·검사에 통과시킨 후, `/api/scans/jobs/{jobId}/choose`에 후보 `index`를 보내야 등록된다. 선택 전 후보는 학생 목록에 없다. 후보 선택은 30분 안에 해야 하며 버리기 또는 만료 시 예약 자리와 파일을 비운다. 사진 후보는 눈으로 고르는 데 필요하므로 썸네일 생성 실패도 해당 후보의 실패로 처리한다. TRELLIS의 사진 정면은 glTF +Z이며 변환 단계에서 추가 회전하지 않는다. 캐릭터 JSON·스캔 ID·`ScanStore` 형식은 그대로다 (사진 생성 항목에는 재현용 `seed`만 추가).
 
+### 장식 포인트 (예산, 지시서 026)
+
+장식마다 가격이 있고, 붙인 장식 값의 합은 그 학생의 포인트(예산)를 넘을 수 없다. 떼면 그만큼 돌아온다 (구매·보유 개념 없음).
+
+- 예산 = `basePoints`(100) + 그 PC 번호가 경기장에서 번 포인트 (`GET /api/points/{id}`의 `total`). 가격 합 = 기본 장식은 아래 표의 가격, 스캔 장식은 모두 `scanPrice`(50).
+- 가격·`scanPrice`·`basePoints`의 정본은 공유 패키지(`AccessoryPlaceholderBuilder.Prices`, `AccessoryDatabase.ScanPrice`, `CharacterContract.BasePoints`)이고, `item_ids.json`의 `items[].price`·`scanPrice`·`basePoints`가 서버용 사본이다. 필드가 없으면 0으로 읽는다 (옛 파일 호환).
+- 캐릭터 JSON은 바뀌지 않는다 (가격은 `itemId`로 찾는다).
+- 색칠 앱은 예산을 넘는 장식을 붙이지 못하게 막는다. 서버는 위 1~3단계 뒤 남은 장식을 앞에서부터 더해, 예산을 처음 넘는 장식부터 끝까지 버리고 `warnings`에 `OverBudget`(서버 전용 코드)을 넣는다.
+- **VR 앱은 예산을 검사하지 않는다** (`CharacterContract.Sanitize`는 그대로).
+
 ## 결정 사항
 
 | 질문 | 결정 |
@@ -73,23 +83,23 @@
 `Packages/com.wonju.character-shared/Runtime/AccessoryDatabase.asset`이 정본이고, 서버 검사용 사본은 `item_ids.json`입니다 (Unity 메뉴 Tools > Character > Export Accessory IDs).
 프리팹은 `AccessoryPlaceholderBuilder`가 만든다: 도형을 합친 것과, Daniel Mistage 에셋 모델을 구운 것(`cat_ears_01`·`devil_horns_01`·`cat_tail_01`·`devil_tail_01`·`sword_01`·`staff_01`, 원본은 PaintWorld 프로젝트에만 있음). 모델을 바꿀 때 `itemId`는 그대로 둡니다.
 
-| itemId | 이름 | 붙일 수 있는 본 (첫 번째가 처음 붙는 본) |
-| --- | --- | --- |
-| `hat_01` | 모자 | `Head` |
-| `glasses_01` | 안경 | `Head` |
-| `backpack_01` | 가방 | `Chest`, `Hips` |
-| `crown_01` | 왕관 | `Head` |
-| `wand_01` | 요술봉 | `Right_Hand_Socket`, `Left_Hand_Socket` |
-| `bunny_ears_01` | 토끼 귀 | `Head` |
-| `bear_ears_01` | 곰 귀 | `Head` |
-| `halo_01` | 천사 링 | `Head` |
-| `wings_01` | 날개 | `Chest` |
-| `water_gun_01` | 물총 | `Right_Hand_Socket`, `Left_Hand_Socket` |
-| `cat_ears_01` | 고양이 귀 | `Head` |
-| `devil_horns_01` | 악마 뿔 | `Head` |
-| `cat_tail_01` | 고양이 꼬리 | `Hips` |
-| `devil_tail_01` | 악마 꼬리 | `Hips` |
-| `sword_01` | 검 | `Right_Hand_Socket`, `Left_Hand_Socket` |
-| `staff_01` | 마법 지팡이 | `Right_Hand_Socket`, `Left_Hand_Socket` |
+| itemId | 이름 | 붙일 수 있는 본 (첫 번째가 처음 붙는 본) | 가격 |
+| --- | --- | --- | --- |
+| `hat_01` | 모자 | `Head` | 20 |
+| `glasses_01` | 안경 | `Head` | 10 |
+| `backpack_01` | 가방 | `Chest`, `Hips` | 20 |
+| `crown_01` | 왕관 | `Head` | 40 |
+| `wand_01` | 요술봉 | `Right_Hand_Socket`, `Left_Hand_Socket` | 30 |
+| `bunny_ears_01` | 토끼 귀 | `Head` | 20 |
+| `bear_ears_01` | 곰 귀 | `Head` | 20 |
+| `halo_01` | 천사 링 | `Head` | 30 |
+| `wings_01` | 날개 | `Chest` | 50 |
+| `water_gun_01` | 물총 | `Right_Hand_Socket`, `Left_Hand_Socket` | 30 |
+| `cat_ears_01` | 고양이 귀 | `Head` | 20 |
+| `devil_horns_01` | 악마 뿔 | `Head` | 30 |
+| `cat_tail_01` | 고양이 꼬리 | `Hips` | 20 |
+| `devil_tail_01` | 악마 꼬리 | `Hips` | 30 |
+| `sword_01` | 검 | `Right_Hand_Socket`, `Left_Hand_Socket` | 40 |
+| `staff_01` | 마법 지팡이 | `Right_Hand_Socket`, `Left_Hand_Socket` | 40 |
 
 프리팹 규칙: 루트 원점이 본에 붙는 지점, 렌더러 1개(재질별 서브메쉬), 콜라이더 없음, 셰이더 `Wonju/CharacterPaint`.

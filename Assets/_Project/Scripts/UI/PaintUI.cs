@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using Wonju.CharacterShared;
 
 namespace Wonju.PaintApp.UI
 {
@@ -62,8 +63,8 @@ namespace Wonju.PaintApp.UI
         float toastHideAt;
         RectTransform _palette, _drawer, _drawerContent, _selectionBar, _toolDivider;
         IconButton _paintModeButton, _decorateModeButton, _builtinTab, _scanTab, _smallerButton, _biggerButton;
-        Text _drawerMessage;
-        readonly List<IconButton> _drawerButtons = new();
+        Text _drawerMessage, _pointsLabel;
+        readonly List<(IconButton button, bool scan, int price)> _drawerButtons = new();
         readonly List<IconButton> _transformButtons = new();
         readonly List<(string bone, IconButton button)> _boneButtons = new();
         bool _decorating, _scanTabOpen;
@@ -347,9 +348,12 @@ namespace Wonju.PaintApp.UI
             _scanTab = TextButton(UIFactory.Rect("ScanTab", _drawer, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -12f), new Vector2(144f, 44f)), "스캔", () => SetDrawerTab(true));
             _drawerMessage = ui.Label(UIFactory.Rect("Message", _drawer, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(300f, 44f)), "", 18, false, UIStyle.Quiet);
 
+            // 장식 포인트 (지시서 026): 쓴 값 / 예산
+            _pointsLabel = ui.Label(UIFactory.Rect("Points", _drawer, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(296f, 32f)), "", 22, true, UIStyle.Ink);
+
             var viewport = UIFactory.Stretch("Viewport", _drawer);
             viewport.offsetMin = new Vector2(12f, 60f);
-            viewport.offsetMax = new Vector2(-12f, -68f);
+            viewport.offsetMax = new Vector2(-12f, -100f);
             viewport.gameObject.AddComponent<Image>().color = Color.clear;
             viewport.gameObject.AddComponent<RectMask2D>();
             _drawerContent = UIFactory.Rect("Content", viewport, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(296f, 0f));
@@ -406,8 +410,9 @@ namespace Wonju.PaintApp.UI
                         label.verticalOverflow = VerticalWrapMode.Truncate;
                         var button = rect.gameObject.AddComponent<IconButton>();
                         button.Init(background, null, label, scan.Name);
+                        PriceLabel(UIFactory.Rect("Price", rect, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-4f, -4f), new Vector2(44f, 22f)), AccessoryDatabase.ScanPrice, 14);
                         button.Clicked += () => { if (_decorate != null) _decorate.AddScan(scan.ItemId, scan.File, scan.Name, scan.Template); };
-                        _drawerButtons.Add(button);
+                        _drawerButtons.Add((button, true, AccessoryDatabase.ScanPrice));
                         index++;
                     }
                 _drawerContent.sizeDelta = new Vector2(296f, Mathf.CeilToInt(index / 3f) * 124f);
@@ -424,16 +429,24 @@ namespace Wonju.PaintApp.UI
                         // 장식 아이콘은 컬러 그림이라 버튼 강조색으로 덧칠하지 않는다 (IconButton에 넘기지 않음)
                         if (entry.icon != null)
                             UIFactory.IconImage(UIFactory.Rect("Icon", rect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(48f, 48f)), entry.icon, Color.white);
-                        var label = ui.Label(UIFactory.Rect("Name", rect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(64f, 0f), new Vector2(220f, 40f)), entry.displayName, 20, false, UIStyle.Ink, TextAnchor.MiddleLeft);
+                        var label = ui.Label(UIFactory.Rect("Name", rect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(64f, 0f), new Vector2(160f, 40f)), entry.displayName, 20, false, UIStyle.Ink, TextAnchor.MiddleLeft);
+                        PriceLabel(UIFactory.Rect("Price", rect, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(64f, 40f)), entry.price, 18);
                         var button = rect.gameObject.AddComponent<IconButton>();
                         button.Init(background, null, label, entry.displayName);
                         button.Clicked += () => { if (_decorate != null) _decorate.AddBuiltin(entry); };
-                        _drawerButtons.Add(button);
+                        _drawerButtons.Add((button, false, entry.price));
                         index++;
                     }
                 _drawerContent.sizeDelta = new Vector2(296f, index * 64f);
             }
             RefreshDecorations();
+        }
+
+        Text PriceLabel(RectTransform rect, int price, int size)
+        {
+            var label = ui.Label(rect, $"{price}P", size, true, UIStyle.Quiet, TextAnchor.MiddleRight);
+            label.raycastTarget = false;
+            return label;
         }
 
         void BuildSelectionBar(Transform canvas)
@@ -503,10 +516,17 @@ namespace Wonju.PaintApp.UI
 
         void RefreshDecorations()
         {
-            bool canAdd = _rig != null && _decorate != null && _rig.CanAdd(_scanTabOpen);
-            foreach (var button in _drawerButtons) button.SetInteractable(canAdd);
+            bool shortOfPoints = false; // 개수는 되는데 포인트가 모자라 회색인 버튼이 있음
+            foreach (var (button, scan, price) in _drawerButtons)
+            {
+                bool ok = _rig != null && _decorate != null && _rig.CanAdd(scan, price);
+                button.SetInteractable(ok);
+                if (!ok && _rig != null && _rig.CanAdd(scan)) shortOfPoints = true;
+            }
+            if (_pointsLabel != null) _pointsLabel.text = _rig != null ? $"포인트 {_rig.TotalPrice} / {_rig.Budget}" : "";
             _drawerMessage.text = _rig != null && !_rig.CanAdd(false) ? "장식은 5개까지"
                 : _scanTabOpen && _rig != null && !_rig.CanAdd(true) ? "스캔은 2개까지"
+                : shortOfPoints ? "포인트가 모자라요"
                 : _scanTabOpen && (_scans == null || _scans.Items.Count == 0) ? "아직 스캔한 물건이 없어요" : "";
             var selected = _rig != null ? _rig.Selected : null;
             _selectionBar.gameObject.SetActive(_decorating && selected != null);
@@ -580,7 +600,7 @@ namespace Wonju.PaintApp.UI
             SetPaintingEnabled(false);
             CharacterSnapshot.Capture(Camera.main, character, headlight, 180f, frontPreview);
             CharacterSnapshot.Capture(Camera.main, character, headlight, 0f, backPreview);
-            dialog.Open();
+            dialog.Open(_rig != null && _rig.TotalPrice > _rig.Budget ? "포인트를 넘은 장식은 빠져요" : null);
         }
 
         void OnSubmit()

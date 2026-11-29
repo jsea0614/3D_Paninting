@@ -23,6 +23,8 @@ namespace Wonju.CharacterShared
             public Vector3 defaultPosition;
             public Vector3 defaultRotation;
             public float defaultScale = 1f;
+            [Tooltip("장식 포인트 가격 (AccessoryPlaceholderBuilder.Prices가 채웁니다)")]
+            public int price;
 
             public string DefaultBone => allowedBones.Length > 0 ? allowedBones[0] : "";
 
@@ -38,6 +40,9 @@ namespace Wonju.CharacterShared
             };
         }
 
+        /// <summary>스캔 장식은 모두 같은 가격입니다.</summary>
+        public const int ScanPrice = 50;
+
         [Tooltip("장식을 붙일 수 있는 본 전체 (규약의 bone 검사에 씁니다)")]
         [SerializeField] string[] attachableBones = { "Head", "Chest", "Hips", "Left_Hand_Socket", "Right_Hand_Socket" };
         [SerializeField] List<Definition> items = new();
@@ -48,6 +53,7 @@ namespace Wonju.CharacterShared
         public Definition Find(string itemId) => items.Find(d => d.itemId == itemId);
         public bool IsKnownItem(string itemId) => Find(itemId) != null;
         public bool IsAttachableBone(string bone) => Array.IndexOf(attachableBones, bone) >= 0;
+        public int PriceOf(AccessoryEntry entry) => entry.IsScan ? ScanPrice : Find(entry.itemId)?.price ?? 0;
 
         /// <summary>규약 검사. 기본 장식은 이 목록으로, 본은 attachableBones로 판정합니다.</summary>
         public CharacterData Sanitize(CharacterData data, List<CharacterContract.Issue> issues) =>
