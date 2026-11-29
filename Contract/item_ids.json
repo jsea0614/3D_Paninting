@@ -43,6 +43,86 @@
                 "Right_Hand_Socket",
                 "Left_Hand_Socket"
             ]
+        },
+        {
+            "itemId": "bunny_ears_01",
+            "displayName": "토끼 귀",
+            "allowedBones": [
+                "Head"
+            ]
+        },
+        {
+            "itemId": "bear_ears_01",
+            "displayName": "곰 귀",
+            "allowedBones": [
+                "Head"
+            ]
+        },
+        {
+            "itemId": "halo_01",
+            "displayName": "천사 링",
+            "allowedBones": [
+                "Head"
+            ]
+        },
+        {
+            "itemId": "wings_01",
+            "displayName": "날개",
+            "allowedBones": [
+                "Chest"
+            ]
+        },
+        {
+            "itemId": "water_gun_01",
+            "displayName": "물총",
+            "allowedBones": [
+                "Right_Hand_Socket",
+                "Left_Hand_Socket"
+            ]
+        },
+        {
+            "itemId": "cat_ears_01",
+            "displayName": "고양이 귀",
+            "allowedBones": [
+                "Head"
+            ]
+        },
+        {
+            "itemId": "devil_horns_01",
+            "displayName": "악마 뿔",
+            "allowedBones": [
+                "Head"
+            ]
+        },
+        {
+            "itemId": "cat_tail_01",
+            "displayName": "고양이 꼬리",
+            "allowedBones": [
+                "Hips"
+            ]
+        },
+        {
+            "itemId": "devil_tail_01",
+            "displayName": "악마 꼬리",
+            "allowedBones": [
+                "Hips"
+            ]
+        },
+        {
+            "itemId": "sword_01",
+            "displayName": "검",
+            "allowedBones": [
+                "Right_Hand_Socket",
+                "Left_Hand_Socket"
+            ]
+        },
+        {
+            "itemId": "staff_01",
+            "displayName": "마법 지팡이",
+            "allowedBones": [
+                "Right_Hand_Socket",
+                "Left_Hand_Socket"
+            ]
         }
     ]
 }

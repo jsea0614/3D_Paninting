@@ -71,7 +71,7 @@
 ## 기본 장식 ID
 
 `Packages/com.wonju.character-shared/Runtime/AccessoryDatabase.asset`이 정본이고, 서버 검사용 사본은 `item_ids.json`입니다 (Unity 메뉴 Tools > Character > Export Accessory IDs).
-지금 프리팹은 기본 도형으로 만든 **임시 모델**입니다. 실제 모델로 바꿀 때 `itemId`는 그대로 둡니다.
+프리팹은 `AccessoryPlaceholderBuilder`가 만든다: 도형을 합친 것과, Daniel Mistage 에셋 모델을 구운 것(`cat_ears_01`·`devil_horns_01`·`cat_tail_01`·`devil_tail_01`·`sword_01`·`staff_01`, 원본은 PaintWorld 프로젝트에만 있음). 모델을 바꿀 때 `itemId`는 그대로 둡니다.
 
 | itemId | 이름 | 붙일 수 있는 본 (첫 번째가 처음 붙는 본) |
 | --- | --- | --- |
@@ -80,5 +80,16 @@
 | `backpack_01` | 가방 | `Chest`, `Hips` |
 | `crown_01` | 왕관 | `Head` |
 | `wand_01` | 요술봉 | `Right_Hand_Socket`, `Left_Hand_Socket` |
+| `bunny_ears_01` | 토끼 귀 | `Head` |
+| `bear_ears_01` | 곰 귀 | `Head` |
+| `halo_01` | 천사 링 | `Head` |
+| `wings_01` | 날개 | `Chest` |
+| `water_gun_01` | 물총 | `Right_Hand_Socket`, `Left_Hand_Socket` |
+| `cat_ears_01` | 고양이 귀 | `Head` |
+| `devil_horns_01` | 악마 뿔 | `Head` |
+| `cat_tail_01` | 고양이 꼬리 | `Hips` |
+| `devil_tail_01` | 악마 꼬리 | `Hips` |
+| `sword_01` | 검 | `Right_Hand_Socket`, `Left_Hand_Socket` |
+| `staff_01` | 마법 지팡이 | `Right_Hand_Socket`, `Left_Hand_Socket` |
 
 프리팹 규칙: 루트 원점이 본에 붙는 지점, 렌더러 1개(재질별 서브메쉬), 콜라이더 없음, 셰이더 `Wonju/CharacterPaint`.

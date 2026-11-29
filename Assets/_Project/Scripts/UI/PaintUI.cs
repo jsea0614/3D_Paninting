@@ -421,10 +421,12 @@ namespace Wonju.PaintApp.UI
                         var entry = definition;
                         var rect = UIFactory.Rect(entry.itemId, _drawerContent, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -index * 64f), new Vector2(296f, 56f));
                         var background = ui.RoundedImage(rect, Color.clear, 12f);
-                        var icon = UIFactory.IconImage(UIFactory.Rect("Icon", rect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(40f, 40f)), entry.icon, UIStyle.Ink);
+                        // 장식 아이콘은 컬러 그림이라 버튼 강조색으로 덧칠하지 않는다 (IconButton에 넘기지 않음)
+                        if (entry.icon != null)
+                            UIFactory.IconImage(UIFactory.Rect("Icon", rect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(48f, 48f)), entry.icon, Color.white);
                         var label = ui.Label(UIFactory.Rect("Name", rect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(64f, 0f), new Vector2(220f, 40f)), entry.displayName, 20, false, UIStyle.Ink, TextAnchor.MiddleLeft);
                         var button = rect.gameObject.AddComponent<IconButton>();
-                        button.Init(background, icon, label, entry.displayName);
+                        button.Init(background, null, label, entry.displayName);
                         button.Clicked += () => { if (_decorate != null) _decorate.AddBuiltin(entry); };
                         _drawerButtons.Add(button);
                         index++;
