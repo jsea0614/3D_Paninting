@@ -444,6 +444,35 @@ namespace Wonju.CharacterShared.Editor
 
         const int IconSize = 128;
 
+        static Texture2D Grab(RenderTexture rt)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            RenderTexture.active = prev;
+            return tex;
+        }
+
+        static bool IsKey(Color c) => c.r > 0.9f && c.b > 0.9f && c.g < 0.1f;
+
+        /// <summary>자홍색 배경이 아닌 픽셀을 감싸는 화면 영역 (없으면 크기 0).</summary>
+        static Rect OpaqueRect(Texture2D tex)
+        {
+            int minX = tex.width, minY = tex.height, maxX = -1, maxY = -1;
+            var pixels = tex.GetPixels();
+            for (int y = 0; y < tex.height; y++)
+                for (int x = 0; x < tex.width; x++)
+                {
+                    if (IsKey(pixels[y * tex.width + x])) continue;
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            return maxX < 0 ? Rect.zero : Rect.MinMaxRect(minX, minY, maxX + 1, maxY + 1);
+        }
+
         [MenuItem("Tools/Character/Bake Accessory Icons")]
         static void BakeIconsMenu() => Debug.Log(BakeIcons());
 
@@ -483,12 +512,28 @@ namespace Wonju.CharacterShared.Editor
                     cam.transform.position = b.center - dir * (radius / Mathf.Sin(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
                     cam.transform.rotation = Quaternion.LookRotation(dir);
                     cam.Render();
+                    var big = Grab(rt);
+                    if (OpaqueRect(big).width == 0)
+                    {
+                        // 미리보기 장면의 첫 렌더가 비어 나올 때가 있다 (첫 장식 모자가 빈 아이콘이 됐음) → 한 번 더
+                        Object.DestroyImmediate(big);
+                        cam.Render();
+                        big = Grab(rt);
+                    }
 
-                    var prev = RenderTexture.active;
-                    RenderTexture.active = rt;
-                    var big = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
-                    big.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-                    RenderTexture.active = prev;
+                    // 꼬리·요술봉처럼 가는 장식은 외접구로 맞추면 칸의 일부만 차서 48px 버튼에서 안 보인다.
+                    // 찍힌 모양의 화면 영역을 재서 그 중심으로 카메라를 옮기고 다가가 다시 찍는다 (가장 긴 변이 칸의 88%).
+                    var opaque = OpaqueRect(big);
+                    if (opaque.width > 0)
+                    {
+                        float depth = Vector3.Dot(b.center - cam.transform.position, cam.transform.forward);
+                        var center = cam.ScreenToWorldPoint(new Vector3(opaque.center.x, opaque.center.y, depth));
+                        float zoom = Mathf.Clamp(rt.width * 0.88f / Mathf.Max(opaque.width, opaque.height), 1f, 4f);
+                        cam.transform.position = center - cam.transform.forward * (depth / zoom);
+                        cam.Render();
+                        Object.DestroyImmediate(big);
+                        big = Grab(rt);
+                    }
                     Object.DestroyImmediate(go);
 
                     // 2×로 찍어 평균으로 줄이고 자홍색 배경은 투명
@@ -501,7 +546,7 @@ namespace Wonju.CharacterShared.Editor
                             for (int k = 0; k < 4; k++)
                             {
                                 var c = big.GetPixel(x * 2 + (k & 1), y * 2 + (k >> 1));
-                                bool bg = c.r > 0.9f && c.b > 0.9f && c.g < 0.1f;
+                                bool bg = IsKey(c);
                                 if (!bg) { sum += c; alpha += 0.25f; }
                             }
                             icon.SetPixel(x, y, alpha > 0f ? new Color(sum.r / (alpha * 4f), sum.g / (alpha * 4f), sum.b / (alpha * 4f), alpha) : Color.clear);
